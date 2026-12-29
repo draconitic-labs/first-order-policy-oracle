@@ -20,6 +20,10 @@ Each block of agreeing policies doubles the probability of taking the new recomm
 
 The two counts appear in equations (1) and (2). Section 3 explains why concentration over the original policy class suffices, even though the learner chooses the next policy from the observed records.
 
+## Lean proof
+
+[Read the formalization guide](Formal.md) or inspect [the final theorems](Bandit/Run.lean). Lean 4.36 checks the fixed-scale regret bound from the optimizer and conditional-mean identities, including uniform concentration over all prefixes. The guide describes how to obtain the identities from the i.i.d. model. The restart extension is in the paper.
+
 ## Reproduce the checks
 
 Python 3.10 or later needs only the standard library. Run with assertions enabled.
