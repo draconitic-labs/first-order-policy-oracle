@@ -1,0 +1,405 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[scale=.94]{tgheros}
+\usepackage{amsmath,amssymb,microtype,booktabs,xcolor}
+\usepackage[letterpaper,top=1.0in,bottom=1.0in,left=1.08in,right=1.08in,headheight=24pt]{geometry}
+\usepackage{fancyhdr,hyperref}
+\definecolor{teal}{HTML}{096762}
+\definecolor{ink}{HTML}{15283A}
+\definecolor{graytext}{HTML}{536575}
+\definecolor{rulegray}{HTML}{B7CDCC}
+\hypersetup{pdftitle={First-order stochastic contextual bandits with a policy optimization oracle},pdfauthor={Draconitic Labs},colorlinks=true,urlcolor=teal,linkcolor=teal}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{graytext}CONTEXTUAL BANDITS}
+\fancyhead[R]{\sffamily\footnotesize\color{graytext}POLICY OPTIMIZATION}
+\fancyfoot[L]{\sffamily\footnotesize\color{graytext}Draconitic Labs\enspace /\enspace 29 December 2026}
+\fancyfoot[R]{\sffamily\small\color{graytext}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\newcommand{\heading}[2]{\noindent{\sffamily\bfseries\color{teal}\large #1\hspace{.65em}}{\sffamily\bfseries\Large #2}\par\medskip}
+\newcommand{\topic}[1]{\par\smallskip\noindent{\sffamily\bfseries\color{teal}#1}\par\nobreak}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\ind}{\mathbf1}
+\newcommand{\al}{\alpha}
+\newcommand{\La}{\Lambda}
+\newcommand{\la}{\lambda}
+\newcommand{\op}{\pi_\star}
+\newcommand{\mo}{\mu_\star}
+\newcommand{\lo}{L_\star}
+\newcommand{\px}{\mathcal P}
+\newcommand{\F}{\mathcal F}
+\newcommand{\bigO}{\mathcal O}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\raggedbottom
+\begin{document}\color{ink}
+{\sffamily\bfseries\fontsize{21}{24}\selectfont First-order stochastic contextual bandits\\[1pt] with a policy optimization oracle\par}
+\smallskip
+{\sffamily\color{teal}Draconitic Labs\qquad Research note\qquad 29 December 2026\par}
+\medskip
+
+We give a positive answer to Question 2 of Agarwal, Krishnamurthy, Langford,
+Luo and Schapire [1]. The algorithm uses one cost-sensitive policy optimization
+per learning round. Its main device is to count how often earlier policies
+\emph{would} recommend the current action at the current context. A doubling
+schedule turns these counts into both a probability of playing the action and a
+bound on the evidence needed to justify that probability.
+
+\topic{Setting}
+On each of $T\ge 1$ rounds the pair $(x_t,\ell_t)$ is drawn independently from
+the same arbitrary distribution, with $\ell_t\in[0,1]^K$. The learner sees $x_t$,
+chooses $a_t\in[K]$ and learns just $\ell_t(a_t)$. The class $\Pi$ consists of
+$N\ge1$ measurable policies from contexts to actions. An oracle minimizes
+$\sum_i c_i(\pi(x_i))$ over $\Pi$ for any finite sample of contexts and cost
+vectors. As in [1], returned policies can be evaluated at new contexts. Fix
+$\op\in\arg\min_{\pi\in\Pi}\E\ell(\pi(x))$ before play and set
+$\mo=\E\ell(\op(x))$, $\lo=T\mo$. We bound the \emph{realized} difference
+\[
+ R_T=Y-Z,\qquad Y=\sum_{t=1}^T\ell_t(a_t),\qquad
+ Z=\sum_{t=1}^T\ell_t(\op(x_t)).
+\]
+\topic{Theorem}
+Put $H=\lceil\log_2(2T)\rceil$, $\La=\ln(8(N+1)(T+1)/\delta)$ and
+$G=KH^2\La$, where $0<\delta<1$. With probability at least $1-\delta$,
+the algorithm of Sections 1--5, with the scale choice in Section 6, achieves
+\[
+ \boxed{\displaystyle R_T=O\big(G^{1/3}\lo^{\,2/3}+G\big).}
+\]
+The constant is universal. Section 7 gives the same order without knowing
+$\lo$. Even a version using only $K,T$ has the dependence on $\lo$ requested
+in [1]. All versions take polynomial time in $T,K,\ln N$ outside the oracle.
+
+\topic{Relation to earlier results}
+The losses for a given context may be noisy and the best policy may incur
+positive loss. We make no assumption about a class containing the conditional
+mean losses. The sharper dependence on $\lo$ available with a realizable
+regression oracle [3] concerns that additional structure. The first-order
+question without the efficiency requirement was addressed by Allen-Zhu,
+Bubeck and Li [2].
+
+\newpage
+\heading{1}{An epoch of play}
+Choose a positive integer scale $M$, held fixed for now. Set
+\[
+ B=4KHM,\qquad \al=2^{-H},\qquad
+ \widetilde z=\al\lceil z/\al\rceil\quad (0\le z\le1).
+\]
+Run successive epochs of planned lengths $n=1,2,4,8,\ldots$. Stop at the
+horizon, even partway through an epoch. A short epoch with $n<B$ plays
+action 1 throughout. Otherwise put $D=\lfloor n/B\rfloor\ge1$. Start each
+such epoch with no records and no policies on its list.
+
+\topic{The rule for round $i$ within the epoch}
+\begin{enumerate}
+\setlength{\itemsep}{4pt}
+\item Before seeing the context, obtain a policy $h_i$ minimizing the sum
+of the costs recorded so far in this epoch. The first query may have no
+records. Use any minimizer.
+\item At the observed $x$, let $a=h_i(x)$ and count
+$r=\#\{j<i:h_j(x)=a\}$. Count every policy on this epoch's list, with
+multiplicity, including policies whose recommendations were skipped.
+\item With probability
+\[
+      p_r=2^{\min\{H,\lfloor r/D\rfloor\}-H}
+\]
+play $a$ directly. Otherwise use the fallback rule below. Append $h_i$ to
+the list in either case.
+\item Only if the direct branch was taken \emph{and} $r<HD$, record the
+pair $(x,c)$ with $c(b)=\widetilde{\ell_i(a)}\,\ind\{b=a\}$. All other
+rounds add zero cost. In particular a fallback that happens to play $a$
+does not generate a record.
+\end{enumerate}
+
+\topic{Fallback}
+Choose a round uniformly from the preceding epoch. Apply the decision rule
+stored for that round to the \emph{new} context with fresh coins. If this
+calls for another fallback, continue back one epoch. This evaluation uses
+frozen policies and list prefixes. It neither trains a policy nor changes
+any records. Since the first epoch is short, the recursion terminates.
+
+\topic{Two distinctions}
+The count is evaluated at one context using many policies. It requires no
+repeated contexts. The costs are ordinary bandit observations with zeros on
+the other coordinates. There is no division by a possibly small probability.
+
+\newpage
+\heading{2}{Counting at a fixed context}
+Freeze any realized sequence of policies in a learning epoch, up to an
+arbitrary prefix. For every context $x$ and action $a$ write
+\[
+ r_i(x,a)=\#\{j<i:h_j(x)=a\},\qquad
+ e_r=p_r\ind\{r<HD\},\qquad g_r=\sum_{s=0}^{r-1}e_s .
+\]
+Here $e_r$ is the chance of generating a record on the recommendation with
+index $r$, counting from zero. The following two facts do the work.
+
+\topic{Evidence for the direct branch}
+For all $r\ge0$,
+\begin{equation}
+ 0\le g_r\le D,\qquad p_r\le \al+g_r/D .                    \tag{1}
+\end{equation}
+Indeed, at the start of block $j\le H$ the completed blocks contribute
+$g_{jD}=D\al(2^j-1)=D(p_{jD}-\al)$. Within a block $p_r$ stays flat
+while $g_r$ increases. After block $H-1$ the sum stays at $D(1-\al)$.
+
+\begin{center}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Block $j$ when $H=4$ & 0 & 1 & 2 & 3 & $4$ and later\\
+\midrule
+Direct probability & $1/16$ & $1/8$ & $1/4$ & $1/2$ & $1$\\
+Record probability & $1/16$ & $1/8$ & $1/4$ & $1/2$ & $0$\\
+$g_{jD}/D$ at entry & $0$ & $1/16$ & $3/16$ & $7/16$ & $15/16$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Budget for the fallback branch}
+At each fixed $x$, put $p_i(x)=p_{r_i(x,h_i(x))}$. Then
+\begin{equation}
+             \sum_i(1-p_i(x))\le KHD .                      \tag{2}
+\end{equation}
+For each of the $K$ actions, its recommendations have consecutive indices
+starting at zero. At most $HD$ of them have any fallback probability.
+Both statements are deterministic and allow the policies to depend on
+all earlier observations.
+
+\topic{Where independence enters}
+For a realized history, integrals below always use a fresh pair $(x,\ell)$
+with the common law. Independence lets us write the conditional mean from
+each earlier round as such an integral, with that round's rule fixed. We can
+then add the integrals along the realized history and use (1) and (2)
+pointwise. We never condition an earlier loss on a later choice of policy.
+
+
+\newpage
+\heading{3}{The loss of the oracle's recommendation}
+At each round let the history contain all earlier pairs and coins, including
+the unobserved coordinates for purposes of analysis. Ties are resolved
+predictably. For a fixed policy $\pi$, let $C_i(\pi)$ be the total cost on
+its recorded actions strictly before round $i$ of this epoch. Write $A_i(\pi)$
+for the sum, over those earlier rounds, of the conditional means of its
+cost increments, each given the history \emph{before} that round.
+A round adding no record contributes zero to $C$, and its predictable
+mean is taken before the branch choice.
+
+\topic{An identity for each realized history}
+Write $\E_{\px}$ for integration against a fresh pair. Summing the earlier
+conditional means gives
+\begin{align*}
+ A_i(\pi)
+ &=\E_{\px}\!\left[\widetilde{\ell(\pi(x))}
+     \sum_{j<i}\ind\{h_j(x)=\pi(x)\}\,e_{r_j(x,h_j(x))}\right]\\
+ &=\E_{\px}\!\left[\widetilde{\ell(\pi(x))}\,g_{r_i(x,\pi(x))}\right].
+\end{align*}
+The first equality uses exactly the probability of generating a record,
+including the requirement that the direct branch was taken. The second
+uses consecutive indices for the matching recommendations. In particular,
+\begin{equation}
+ A_i(\op)\le D(\mo+\al),\qquad
+ d_i:=\E_{\px}\big[\ell(h_i(x))\,p_i(x)\big]\le \al+A_i(h_i)/D . \tag{3}
+\end{equation}
+These follow from (1), $z\le\widetilde z\le z+\al$, and $\ell(a)\le1$.
+Here $d_i$ is the conditional loss contribution from the direct branch,
+including its probability.
+
+\topic{Choosing a minimizer after seeing the records}
+Put $\la=1/(2M)$ and $U=\La/\la$. Section 5 gives an event on which,
+simultaneously for all policies and all prefixes,
+\[
+ (1-\la)A_i(\pi)-U\le C_i(\pi)\le (1+\la)A_i(\pi)+U.
+\]
+Thus $(1-\la)A_i(h_i)\le (1+\la)A_i(\op)+2U$, since the oracle ensures
+$C_i(h_i)\le C_i(\op)$. Substituting into (3) and using $\la\le1/2$ yields
+\begin{equation}
+           d_i\le(1+4\la)\mo+4\al+4U/D .                    \tag{4}
+\end{equation}
+Uniformity is over the original $N$ policies. We do not take a union
+bound over possible lists of policies.
+
+\newpage
+\heading{4}{Paying for the fallback}
+Consider a run at scale $M$, up to any prefix of $m$ rounds. In this
+section $Y_m,Z_m$ denote learner and comparator losses for that prefix,
+$L_m=m\mo$, and $S_m$ is the sum of the learner's per-round conditional
+expected losses, taken before each context is seen. Denote the contribution
+to $S_m$ of epoch $e$ by $S^{(e)}$.
+
+\topic{A bound that survives dependence on the context}
+For each stored rule $j$ in epoch $e-1$, let $f_j(a\mid x)$ be its distribution
+when reevaluated with independent coins. In the next learning epoch of
+planned length $n$, the fallback has the same distribution on every round
+at a given $x$, namely
+\[
+             b(a\mid x)=\frac{2}{n}\sum_{j\text{ in }e-1} f_j(a\mid x).
+\]
+The previous epoch ran its full $n/2$ rounds. Its rules include their own
+fallback branches. Thus
+$\E_{\px}\sum_a b(a\mid x)\ell(a)=2S^{(e-1)}/n$.
+The total conditional contribution from fallback in epoch $e$, even when
+truncated, is at most
+\begin{align*}
+ \E_{\px}\!\left[\left(\sum_{i\text{ in }e}(1-p_i(x))\right)
+             \sum_a b(a\mid x)\ell(a)\right]
+ &\le \frac{2KHD}{n} S^{(e-1)}
+ \le \la S^{(e-1)} .
+\end{align*}
+We used (2) inside the integral. An average fallback probability alone would
+not justify this step. Each epoch is charged at most once by a successor.
+
+\topic{Summing the epochs}
+There are at most $H$ epochs. The short ones cost at most $BH$ in total.
+In a learning epoch $n/D\le2B$. Sum (4), use $4T\al\le2$, and include
+the fallback terms to get
+\begin{equation}
+ S_m\le(1+4\la)L_m+E+\la S_m,\qquad E=BH(1+8U)+2.             \tag{5}
+\end{equation}
+No future observations were used to define the earlier rules. Even for a
+prefix ending inside an epoch the planned length $n$ sets $D$ throughout.
+
+\topic{When the first action is always bad}
+The arbitrary choice of action 1 in short epochs costs at most the number
+of such rounds. A bad short epoch can affect later predictions through
+fallback. Its contribution is already included in the last term of (5).
+
+\newpage
+\heading{5}{Simultaneous probability bounds}
+For any adapted process $X_j\in[0,1]$, let $C_s=\sum_{j\le s}X_j$ and
+$A_s=\sum_{j\le s}\E[X_j\mid\F_{j-1}]$. Fix $0<\la\le1/2$. With failure
+probability at most $2e^{-\La}$, every prefix satisfies
+\begin{equation}
+  (1-\la)A_s-\La/\la\le C_s\le(1+\la)A_s+\La/\la .           \tag{6}
+\end{equation}
+Indeed, convexity on $[0,1]$ bounds $e^{uX_j}$ by $1+(e^u-1)X_j$.
+For $u=\la,-\la$, the process $\exp(uC_s-(e^u-1)A_s)$ is therefore a
+nonnegative supermartingale starting at one. Stop at the first crossing of
+$e^\La$ or at the horizon. Its expectation is at most one, so the crossing
+probability is at most $e^{-\La}$. Now use
+$e^{\pm\la}-1\le\pm\la+\la^2$.
+
+\topic{Invocations}
+Apply (6) to the recorded costs for each policy in each learning epoch, to
+both actual losses in each run at a fixed scale, and once to the global
+comparator with $\la=1/2$. There are at most $NT+2T+1$ invocations.
+At a random start the same bound holds conditionally on the past.
+Equivalently, index the successive starts and count an absent invocation
+as having no failure. The scale is fixed at the start of each run. All
+endpoints may be chosen by stopping rules, since (6) is uniform in the
+prefix. The union bound with our choice of $\La$ costs at most $\delta$.
+
+\topic{Converting to realized loss}
+On this event $Y_m\le(1+\la)S_m+U$ and $Z_m\ge(1-\la)L_m-U$.
+Equation (5) gives
+\[
+ Y_m\le c Z_m+(c+1)U+\frac{1+\la}{1-\la}E,\qquad
+ c=\frac{(1+\la)(1+4\la)}{(1-\la)^2}.
+\]
+Here $c\le18$ and $c-1\le34\la$. Since $BH\ge4$ and $U\ge2$,
+$19U+3E\le32BHU=256GM^2$. We obtain the prefix guarantee
+\begin{equation}
+        \boxed{\displaystyle Y_m-Z_m\le 17 Z_m/M+256GM^2 .}  \tag{7}
+\end{equation}
+The same bound holds with $Y_m$ on the right in place of $Z_m$.
+For $Y_m<Z_m$ this follows simply from nonnegativity.
+
+
+\newpage
+\heading{6}{Scale when the optimal loss is supplied}
+The global comparator satisfies $Z\le 3\lo/2+2\La$ by (6).
+Take a single run with
+\[
+            M=\max\{1,\lceil(\lo/G)^{1/3}\rceil\}.
+\]
+By (7), $R_T\le17(3\lo/2+2\La)/M+256GM^2$. If $\lo\le G$ this
+is $O(G)$. Otherwise $(\lo/G)^{1/3}\le M\le2(\lo/G)^{1/3}$, proving
+the stated bound. For the rate asked in [1] one may instead just take
+$M=\max\{1,\lceil\lo^{1/3}\rceil\}$, yielding $O(G(1+\lo^{2/3}))$.
+Only the integer scale is needed from the supplied information.
+
+\bigskip
+\heading{7}{A version without the optimal loss}
+Use scales $1,2,4,\ldots$ in succession. Fix a positive integer $A$.
+At scale $M$ start afresh at epoch length 1 and end this run as soon as
+the sum of \emph{rounded} learner losses within the run reaches $AM^3$.
+Include all observed losses in this test. Stop altogether at the horizon.
+
+Let $J$ be the largest scale used for at least one round. Each run incurs
+at most $AM^3+1$ actual loss. Apply the version of (7) with learner loss
+on the right. Summing the geometric series gives
+\begin{equation}
+ Y-Z\le \sum_{M\le J \text{ used}}(34A+256G)M^2
+       \le \tfrac43 (34A+256G)J^2 .                          \tag{8}
+\end{equation}
+If $J>1$, the preceding run reached $A(J/2)^3$ in rounded losses. Rounding
+adds at most $T\al\le1/2$ globally. Thus $J^2\le 1+4((Y+1)/A)^{2/3}$.
+
+Take $A=\lceil G\rceil$. Then for a universal $c_0$,
+\[
+                Y-Z\le c_0\big(G+G^{1/3}Y^{2/3}\big).
+\]
+If $Y\le2Z$, substitute the global comparator bound. If $Y>2Z$, then
+$Y/2<c_0(G+G^{1/3}Y^{2/3})$, which forces $Y=O(G)$.
+This proves the same order as in Section 6.
+
+\topic{No class size or confidence parameter as input}
+The choice $A=K$ also gives the rate requested in [1]. Put $P=H^2\La$. Equation (8)
+gives $Y-Z=O(KP+K^{1/3}P Y^{2/3})$. The same two cases yield
+$R_T=O(KP^3+K^{1/3}P\lo^{2/3})$. In particular all dependence on $T$
+outside $\lo$ remains logarithmic.
+
+\newpage
+\heading{8}{Implementation and scope}
+\topic{Oracle access}
+A record penalizes only the action actually taken. Its rounded cost has
+$O(H)$ bits. One may present repeated contexts as a sample or combine
+their costs and divide all coordinates by a common factor to keep them
+in $[0,1]$. A zero-cost query gives the initial policy. The algorithm
+makes at most $T$ oracle calls and never enumerates the class.
+
+\topic{Storing and replaying rules}
+Store a policy handle for each learning round and the boundaries of the
+epochs. To reevaluate an old rule, evaluate the corresponding prefix of
+that epoch's policies on the new context. At most one rule in any earlier
+epoch is visited, since each fallback goes back one epoch. The total
+number of policy evaluations on one round is at most $T$. Uniform choices
+from a completed epoch and all branch probabilities are dyadic. A
+direct implementation uses $O(T^2)$ policy evaluations, $O(T^2 K)$
+cost-vector work and polynomial additional bit operations. This is the
+oracle model of Definition 1 in [1], with the usual unit cost for evaluating
+a returned policy and accessing a context or an observed loss to the stated
+precision.
+
+\topic{Precision and parameters}
+The proof only needs an observed loss rounded upward within $\al$ and
+capped at one. For an integer threshold $A$, values above $T$ may be replaced
+by $T+1$ because the threshold cannot then be reached. Any constant-factor
+upper approximation to $G$ in the tuned choices suffices. The version
+$A=K$ uses no real-valued input parameters. A final partial epoch always
+uses its planned length, even if a threshold or the horizon ends it early.
+
+\topic{Limits}
+The integral identity in Section 3 and reuse of earlier rules in Section 4
+both need a common distribution of context--loss pairs. The argument does
+not extend as written to adversarially varying losses with i.i.d.\ contexts.
+The learner is allowed to be improper, as the benchmark in [1] restricts
+the comparator and permits an arbitrary choice of action by the learner.
+
+\bigskip
+{\sffamily\bfseries\large References}\par
+\small
+[1] A. Agarwal, A. Krishnamurthy, J. Langford, H. Luo and R. E. Schapire.
+\href{https://proceedings.mlr.press/v65/agarwal17a/agarwal17a.pdf}{Open problem:
+First-order regret bounds for contextual bandits}. COLT, 2017. Definition 1,
+Question 2 and footnote 2.
+
+[2] Z. Allen-Zhu, S. Bubeck and Y. Li.
+\href{https://arxiv.org/abs/1802.03386}{Make the minority great again:
+First-order regret bound for contextual bandits}. 2018.
+
+[3] D. J. Foster and A. Krishnamurthy.
+\href{https://arxiv.org/abs/2107.02237}{Efficient first-order contextual
+bandits: Prediction, allocation, and triangular discrimination}. NeurIPS, 2021.
+\end{document}
