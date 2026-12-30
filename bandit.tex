@@ -42,7 +42,9 @@
 \medskip
 
 We give a positive answer to Question 2 of Agarwal, Krishnamurthy, Langford,
-Luo and Schapire [1]. The algorithm uses one cost-sensitive policy optimization
+Luo and Schapire [1]. Marinov [4] answered it first, with a bound of order
+$\sqrt{L_\star}$ up to logarithms on the expected regret. The bound here holds with
+high probability. The algorithm uses one cost-sensitive policy optimization
 per learning round. Its main device is to count how often earlier policies
 \emph{would} recommend the current action at the current context. A doubling
 schedule turns these counts into both a probability of playing the action and a
@@ -402,4 +404,8 @@ First-order regret bound for contextual bandits}. 2018.
 [3] D. J. Foster and A. Krishnamurthy.
 \href{https://arxiv.org/abs/2107.02237}{Efficient first-order contextual
 bandits: Prediction, allocation, and triangular discrimination}. NeurIPS, 2021.
+
+[4] T. V. Marinov.
+\href{https://arxiv.org/abs/2612.44162}{Oracle-efficient first-order regret bounds
+for general agnostic contextual bandits}. 28 December 2026.
 \end{document}

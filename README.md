@@ -4,6 +4,8 @@
 
 This note proposes a positive answer to [Question 2 of Agarwal, Krishnamurthy, Langford, Luo and Schapire at COLT 2017](https://proceedings.mlr.press/v65/agarwal17a/agarwal17a.pdf). The question asks for a small-loss regret guarantee with only a policy optimization oracle. It permits the optimal expected cumulative loss $L_\star$ as an input. Section 7 also covers the case where it is unknown.
 
+[Teodor Marinov](https://arxiv.org/abs/2612.44162) answered the question first. His bound is on expected regret and grows like $\sqrt{L_\star}$ up to logarithms, which is a better rate than the one here. The bound here holds with high probability, the form in which the question is stated.
+
 For $T$ independent draws from a common distribution of context and loss pairs, $K$ actions and $N$ policies, put $G=K\lceil\log_2(2T)\rceil^2\ln(8(N+1)(T+1)/\delta)$. The proposed high-probability bound on realized regret against a fixed population minimizer is
 
 $$
